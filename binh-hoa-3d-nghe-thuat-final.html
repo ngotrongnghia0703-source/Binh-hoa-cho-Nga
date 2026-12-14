@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bình Hoa 3D Nghệ Thuật — Studio Ánh Sáng Tự Nhiên</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #241a13;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #fdf8f3;
+        }
+        #webgl-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+        .font-serif-art {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+        .glass-hud {
+            background: rgba(28, 20, 15, 0.72);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 240, 220, 0.2);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+        .pill-btn {
+            transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .pill-btn:active {
+            transform: scale(0.95);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .hud-hidden {
+            opacity: 0;
+            transform: translateY(20px) scale(0.98);
+            pointer-events: none;
+        }
+        .hud-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.18);
+            height: 5px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #fbbf24;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(251, 191, 36, 0.75);
+        }
+    </style>
+
+    <!-- Importmap chuẩn ESM từ unpkg -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.165.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.165.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+    <!-- Khung chứa WebGL 3D -->
+    <div id="webgl-container"></div>
+
+    <!-- Màn hình khởi tạo -->
+    <div id="loaderOverlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#241a13] transition-opacity duration-500">
+        <div class="w-11 h-11 rounded-full border-2 border-amber-300/30 border-t-amber-300 animate-spin mb-3"></div>
+        <p class="font-serif-art text-2xl text-amber-100 tracking-wide">Đang tạo bình hoa 3D sống động...</p>
+        <p class="text-xs text-amber-200/65 mt-1">Đóa hoa nở rộ • Búp hoa • Bộ sưu tập bình nghệ thuật</p>
+    </div>
+
+    <!-- Tiêu đề nghệ thuật góc trên trái -->
+    <header id="artHeader" class="fixed top-4 left-4 sm:top-6 sm:left-7 z-20 pointer-events-none transition-opacity duration-500 max-w-[74%]">
+        <span class="block text-[10px] sm:text-xs uppercase tracking-[0.26em] text-amber-200 font-semibold drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
+            Studio Hoa 3D Tương Tác
+        </span>
+        <h1 id="flowerTitle" class="font-serif-art text-2xl sm:text-4xl font-bold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] tracking-wide">
+            Hoa Ly Hồng Stargazer
+        </h1>
+        <p id="flowerSub" class="text-[11px] sm:text-xs text-amber-50/90 mt-0.5 drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">
+            Kéo xoay 360° • Cuộn/chụm để zoom cận cảnh từng cánh hoa nở rộ & bình nghệ thuật
+        </p>
+    </header>
+
+    <!-- Nút ẩn/hiện giao diện góc trên phải -->
+    <div class="fixed top-4 right-4 sm:top-6 sm:right-7 z-30 flex items-center gap-2">
+        <button id="toggleHudBtn" type="button" title="Ẩn / Hiện điều khiển"
+            class="glass-hud pill-btn px-3.5 py-2 rounded-full text-amber-50 hover:text-white hover:bg-stone-900/85 flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <span id="toggleHudText" class="hidden sm:inline">Ẩn UI</span>
+        </button>
+    </div>
+
+    <!-- Thanh điều khiển Glassmorphism phía dưới -->
+    <aside id="controlDock" class="fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 w-[96%] max-w-3xl transition-all duration-300 hud-visible">
+        <div class="glass-hud rounded-3xl p-3 sm:p-4 flex flex-col gap-2.5">
+
+            <!-- Hàng 1: Chọn 5 loài hoa 3D -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                <button type="button" data-species="lily"
+                    class="species-btn pill-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-rose-500/45 border border-rose-300/80 text-white shadow-sm cursor-pointer">
+                    <span>🌸</span><span>Hoa Ly Hồng</span>
+                </button>
+                <button type="button" data-species="rose"
+                    class="species-btn pill-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 bg-white/10 border border-white/15 text-amber-50/90 hover:bg-white/20 cursor-pointer">
+                    <span>🌹</span><span>Hoa Hồng Nhung</span>
+                </button>
+                <button type="button" data-species="tulip"
+                    class="species-btn pill-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 bg-white/10 border border-white/15 text-amber-50/90 hover:bg-white/20 cursor-pointer">
+                    <span>🌷</span><span>Hoa Tulip</span>
+                </button>
+                <button type="button" data-species="peony"
+                    class="species-btn pill-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 bg-white/10 border border-white/15 text-amber-50/90 hover:bg-white/20 cursor-pointer">
+                    <span>🌺</span><span>Hoa Mẫu Đơn</span>
+                </button>
+                <button type="button" data-species="sunflower"
+                    class="species-btn pill-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 bg-white/10 border border-white/15 text-amber-50/90 hover:bg-white/20 cursor-pointer">
+                    <span>🌻</span><span>Hoa Hướng Dương</span>
+                </button>
+            </div>
+
+            <!-- Hàng 2: Chọn kiểu bình nghệ thuật (MỚI) -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <span class="text-[11px] text-amber-100/80 shrink-0">🏺 Kiểu bình:</span>
+                <button type="button" data-vase="fluted"
+                    class="vase-btn pill-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-400/35 border border-teal-200/80 text-white cursor-pointer">
+                    💎 Pha Lê Khía Dọc
+                </button>
+                <button type="button" data-vase="amphora"
+                    class="vase-btn pill-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 border border-white/15 text-amber-50/85 hover:bg-white/20 cursor-pointer">
+                    🏛️ Gốm Sứ Trắng Viền Vàng
+                </button>
+                <button type="button" data-vase="celadon"
+                    class="vase-btn pill-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 border border-white/15 text-amber-50/85 hover:bg-white/20 cursor-pointer">
+                    🌿 Men Ngọc Bích Vân Nổi
+                </button>
+                <button type="button" data-vase="amber"
+                    class="vase-btn pill-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 border border-white/15 text-amber-50/85 hover:bg-white/20 cursor-pointer">
+                    🍯 Thủy Tinh Hổ Phách
+                </button>
+                <button type="button" data-vase="cobalt"
+                    class="vase-btn pill-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 border border-white/15 text-amber-50/85 hover:bg-white/20 cursor-pointer">
+                    🌊 Gốm Lam Cổ Điển
+                </button>
+            </div>
+
+            <!-- Hàng 3: Sắc hoa & Ánh sáng không gian -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-[11px] text-amber-100/80">Sắc hoa:</span>
+                    <div id="variantSwatches" class="flex items-center gap-1.5"></div>
+                </div>
+
+                <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                    <button type="button" data-light="morning"
+                        class="light-btn pill-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-400/35 border border-amber-200/80 text-white cursor-pointer">
+                        🌤️ Nắng Ban Mai
+                    </button>
+                    <button type="button" data-light="afternoon"
+                        class="light-btn pill-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 border border-white/15 text-amber-50/85 hover:bg-white/20 cursor-pointer">
+                        ☀️ Nắng Chiều Vàng
+                    </button>
+                    <button type="button" data-light="sunset"
+                        class="light-btn pill-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 border border-white/15 text-amber-50/85 hover:bg-white/20 cursor-pointer">
+                        🌅 Hoàng Hôn Ấm
+                    </button>
+                </div>
+            </div>
+
+            <!-- Hàng 4: Góc nhìn Camera & Gió nhẹ -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <button type="button" data-cam="overview"
+                        class="cam-btn pill-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-400/30 border border-sky-200/70 text-white cursor-pointer">
+                        🎥 Toàn cảnh
+                    </button>
+                    <button type="button" data-cam="blooms"
+                        class="cam-btn pill-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 border border-white/15 text-amber-50/85 hover:bg-white/20 cursor-pointer">
+                        🔍 Cận cảnh hoa
+                    </button>
+                    <button type="button" data-cam="vase"
+                        class="cam-btn pill-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 border border-white/15 text-amber-50/85 hover:bg-white/20 cursor-pointer">
+                        🏺 Chi tiết bình
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span class="text-[11px] text-amber-100/80">🍃 Gió:</span>
+                    <input id="breezeSlider" type="range" min="0" max="2.5" step="0.1" value="1.0" class="w-20 sm:w-24" title="Cường độ gió thoảng">
+                </div>
+            </div>
+
+            <div class="h-px bg-amber-100/15 w-full"></div>
+
+            <!-- Hàng 5: Cắm bình mới, Tự xoay & Chụp ảnh -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                    <button id="rearrangeBtn" type="button"
+                        class="pill-btn px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 bg-white/12 hover:bg-white/22 border border-white/20 text-white cursor-pointer">
+                        <span>✨</span><span>Cắm bình mới</span>
+                    </button>
+                    <button id="toggleSpinBtn" type="button"
+                        class="pill-btn px-2.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-1 bg-white/10 border border-white/15 text-amber-50/90 hover:bg-white/20 cursor-pointer">
+                        <span>🔄</span><span>Tự xoay</span>
+                    </button>
+                </div>
+
+                <button id="captureBtn" type="button"
+                    class="pill-btn px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-stone-950 shadow-md cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span>Chụp ảnh PNG</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Thông báo nổi Toast -->
+    <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div class="glass-hud px-4 py-2 rounded-full text-xs sm:text-sm text-amber-50 font-medium shadow-xl">
+            <span id="toastText">Đã cập nhật bình hoa 3D</span>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        /**
+         * ============================================================================
+         * 1. DANH MỤC 5 LOÀI HOA & 5 KIỂU BÌNH NGHỆ THUẬT
+         * ============================================================================
+         */
+        const SPECIES_CATALOG = {
+            lily: {
+                title: 'Hoa Ly Hồng Stargazer',
+                sub: '6 cánh nở bung xòe duyên dáng, gân nổi mềm mại, nhị phấn nâu cam & búp ly',
+                variants: [
+                    { id: 'stargazer', label: 'Hồng Phấn', swatch: '#e63e7c', base: '#bf1956', mid: '#f584ae', edge: '#fff9fb', throat: '#87ba38', spots: '#590824', anther: '#c9460e', budTip: '#e67ea6' },
+                    { id: 'casablanca', label: 'Trắng Tinh', swatch: '#f5f8ef', base: '#d2e6bd', mid: '#f8fcf2', edge: '#ffffff', throat: '#82b036', spots: '#8ca366', anther: '#d45d13', budTip: '#eef5e4' },
+                    { id: 'golden', label: 'Vàng Cam', swatch: '#f7941d', base: '#d44d08', mid: '#ffa426', edge: '#fff2bd', throat: '#73a128', spots: '#4a1103', anther: '#8a2206', budTip: '#f7b334' }
+                ]
+            },
+            rose: {
+                title: 'Hoa Hồng Nhung Cổ Điển',
+                sub: '34 lớp cánh xếp xoáy ốc nở bung viên mãn với ánh lụa nhung óng ả',
+                variants: [
+                    { id: 'velvet', label: 'Đỏ Nhung', swatch: '#c4122d', base: '#630514', mid: '#cc1632', edge: '#f54963', throat: '#42020c', spots: '#7a0819', anther: '#f0b835', budTip: '#ad0e26' },
+                    { id: 'blush', label: 'Hồng Phấn', swatch: '#f58ca8', base: '#d15073', mid: '#f794b0', edge: '#ffe3eb', throat: '#ad3757', spots: '#cc4b6e', anther: '#f0be43', budTip: '#eb7595' },
+                    { id: 'peach', label: 'Cam Đào', swatch: '#f77d48', base: '#cc4318', mid: '#fa8552', edge: '#ffdac7', throat: '#a3310d', spots: '#c43e14', anther: '#f0be43', budTip: '#eb6c36' }
+                ]
+            },
+            tulip: {
+                title: 'Hoa Tulip Hà Lan',
+                sub: 'Dáng hoa mở rộng đón nắng 6 cánh lụa mềm mại cùng lá bản dài ôm thân',
+                variants: [
+                    { id: 'coral', label: 'Hồng San Hô', swatch: '#f25268', base: '#edd972', mid: '#f55b71', edge: '#ffc4cd', throat: '#80b038', spots: '#d6364c', anther: '#331d14', budTip: '#f07384' },
+                    { id: 'yellow', label: 'Vàng Nắng', swatch: '#f7c216', base: '#82b035', mid: '#fac71e', edge: '#fff094', throat: '#669122', spots: '#db9e04', anther: '#382313', budTip: '#f5ce36' },
+                    { id: 'purple', label: 'Tím Huế', swatch: '#8538b5', base: '#d9e3c5', mid: '#8e3ec2', edge: '#d3a8f2', throat: '#729e30', spots: '#5f2087', anther: '#26182e', budTip: '#974ec4' }
+                ]
+            },
+            peony: {
+                title: 'Hoa Mẫu Đơn Lụa',
+                sub: 'Đóa mẫu đơn đại đóa bồng bềnh 42 lớp cánh lụa xòe rộng khoe nhụy vàng',
+                variants: [
+                    { id: 'sarah', label: 'Hồng Pastel', swatch: '#f58cb0', base: '#d45984', mid: '#f794b6', edge: '#ffe8f0', throat: '#ba3f6b', spots: '#db658e', anther: '#ffc82e', budTip: '#ed7ca3' },
+                    { id: 'coral', label: 'Hồng San Hô', swatch: '#f76d65', base: '#cf3c36', mid: '#fa766e', edge: '#ffd2cd', throat: '#ab2924', spots: '#db4b44', anther: '#ffc82e', budTip: '#ed5c55' },
+                    { id: 'magenta', label: 'Hồng Sen', swatch: '#d9266e', base: '#8c1042', mid: '#e02b74', edge: '#ff8cba', throat: '#6b0a31', spots: '#b31957', anther: '#ffd242', budTip: '#cf2167' }
+                ]
+            },
+            sunflower: {
+                title: 'Hoa Hướng Dương Nắng',
+                sub: 'Đĩa nhụy nâu sẫm sần hạt nổi 3D rực rỡ bao quanh bởi 2 tầng cánh vàng xòe rộng',
+                variants: [
+                    { id: 'classic', label: 'Vàng Rực', swatch: '#f7b011', base: '#c96206', mid: '#fab619', edge: '#ffe65c', throat: '#301707', spots: '#b35204', anther: '#47220a', budTip: '#e6a00e' },
+                    { id: 'autumn', label: 'Cam Cháy', swatch: '#d9450b', base: '#7a1705', mid: '#e0490e', edge: '#fa9c25', throat: '#261005', spots: '#992408', anther: '#381808', budTip: '#c93d0a' },
+                    { id: 'lemon', label: 'Vàng Chanh', swatch: '#f7db25', base: '#bd9008', mid: '#fae02d', edge: '#fffaa6', throat: '#36220a', spots: '#9e7605', anther: '#4a310e', budTip: '#ebd01e' }
+                ]
+            }
+        };
+
+        const VASE_CATALOG = {
+            fluted:  { name: 'Bình Pha Lê Khía Dọc', hasWater: true },
+            amphora: { name: 'Bình Gốm Sứ Trắng Viền Vàng', hasWater: false },
+            celadon: { name: 'Bình Men Ngọc Bích Vân Nổi', hasWater: false },
+            amber:   { name: 'Bình Thủy Tinh Hổ Phách', hasWater: true },
+            cobalt:  { name: 'Bình Gốm Lam Cổ Điển', hasWater: false }
+        };
+
+        const LIGHT_MOODS = {
+            morning: {
+                name: 'Nắng Ban Mai Trong Trẻo',
+                bg: '#dfd3c3',
+                fog: '#dfd3c3',
+                sunColor: '#fff6e5',
+                sunIntensity: 2.35,
+                sunPos: [-5.2, 6.2, 3.6],
+                hemiSky: '#ffffff',
+                hemiGround: '#8c6239',
+                hemiIntensity: 1.18,
+                windowColor: '#fffcf5'
+            },
+            afternoon: {
+                name: 'Nắng Chiều Vàng Nhẹ',
+                bg: '#d9c1a3',
+                fog: '#d9c1a3',
+                sunColor: '#ffdc99',
+                sunIntensity: 2.65,
+                sunPos: [-6.0, 4.6, 4.0],
+                hemiSky: '#fff0d4',
+                hemiGround: '#82522c',
+                hemiIntensity: 1.08,
+                windowColor: '#ffe7b3'
+            },
+            sunset: {
+                name: 'Hoàng Hôn Ấm Áp',
+                bg: '#c79777',
+                fog: '#c79777',
+                sunColor: '#ff9647',
+                sunIntensity: 2.8,
+                sunPos: [-6.5, 3.2, 4.2],
+                hemiSky: '#ffc291',
+                hemiGround: '#63361c',
+                hemiIntensity: 0.98,
+                windowColor: '#ffb370'
+            }
+        };
+
+        const CAMERA_PRESETS = {
+            overview: { pos: new THREE.Vector3(0.15, 2.55, 6.15), target: new THREE.Vector3(0, 2.04, 0), label: 'Toàn cảnh' },
+            blooms:   { pos: new THREE.Vector3(0.08, 3.08, 3.35), target: new THREE.Vector3(0, 2.78, 0.05), label: 'Cận cảnh hoa' },
+            vase:     { pos: new THREE.Vector3(-0.35, 1.32, 3.35), target: new THREE.Vector3(0, 1.05, 0), label: 'Chi tiết bình' }
+        };
+
+        // Trạng thái ứng dụng
+        const state = {
+            species: 'lily',
+            variantIdx: 0,
+            vaseStyle: 'fluted',
+            light: 'morning',
+            breeze: 1.0,
+            autoRotate: false,
+            hudVisible: true,
+            seed: 20261214,
+            transitionScale: 1,
+            camGoalPos: null,
+            camGoalTarget: null
+        };
+
+        function createRng(seed) {
+            let s = seed >>> 0;
+            return function () {
+                s += 0x6D2B79F5;
+                let t = Math.imul(s ^ (s >>> 15), 1 | s);
+                t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        /**
+         * ============================================================================
+         * 2. KHỞI TẠO CẢNH 3D, CAMERA, RENDERER & ÁNH SÁNG STUDIO
+         * ============================================================================
+         */
+        const container = document.getElementById('webgl-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(LIGHT_MOODS.morning.bg);
+        scene.fog = new THREE.FogExp2(LIGHT_MOODS.morning.fog, 0.042);
+
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 60);
+        camera.position.copy(CAMERA_PRESETS.overview.pos);
+
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            powerPreference: 'high-performance',
+            preserveDrawingBuffer: true
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        container.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.target.copy(CAMERA_PRESETS.overview.target);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.minDistance = 1.35;
+        controls.maxDistance = 11.5;
+        controls.maxPolarAngle = Math.PI * 0.51;
+        controls.minPolarAngle = 0.12;
+        controls.update();
+
+        controls.addEventListener('start', () => {
+            state.camGoalPos = null;
+            state.camGoalTarget = null;
+        });
+
+        // Ánh sáng studio
+        const hemiLight = new THREE.HemisphereLight(
+            LIGHT_MOODS.morning.hemiSky,
+            LIGHT_MOODS.morning.hemiGround,
+            LIGHT_MOODS.morning.hemiIntensity
+        );
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(
+            LIGHT_MOODS.morning.sunColor,
+            LIGHT_MOODS.morning.sunIntensity
+        );
+        sunLight.position.set(...LIGHT_MOODS.morning.sunPos);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.set(2048, 2048);
+        sunLight.shadow.camera.near = 1;
+        sunLight.shadow.camera.far = 20;
+        const dShadow = 4.2;
+        sunLight.shadow.camera.left = -dShadow;
+        sunLight.shadow.camera.right = dShadow;
+        sunLight.shadow.camera.top = dShadow + 1.5;
+        sunLight.shadow.camera.bottom = -dShadow;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
+
+        const rimLight = new THREE.DirectionalLight('#fff2db', 0.9);
+        rimLight.position.set(4.5, 4.0, -4.0);
+        scene.add(rimLight);
+
+        const fillLight = new THREE.PointLight('#ffe8cc', 0.85, 14);
+        fillLight.position.set(2.5, 2.5, 3.4);
+        scene.add(fillLight);
+
+        /**
+         * ============================================================================
+         * 3. TẠO TEXTURE PROCEDURAL (GỖ, CÁNH HOA GÂN NỔI & BUMP, GỐM LAM CỔ ĐIỂN)
+         * ============================================================================
+         */
+        function createWoodTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 1024;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#8b5e3c';
+            ctx.fillRect(0, 0, 1024, 1024);
+
+            for (let y = 0; y < 1024; y += 2) {
+                const wave = Math.sin(y * 0.025) * 14 + Math.cos(y * 0.008) * 20;
+                const shade = 115 + Math.sin(y * 0.07 + wave * 0.05) * 22 + (Math.random() - 0.5) * 10;
+                ctx.fillStyle = `rgb(${Math.round(shade * 1.18)}, ${Math.round(shade * 0.82)}, ${Math.round(shade * 0.52)})`;
+                ctx.fillRect(0, y, 1024, 2);
+            }
+
+            ctx.globalAlpha = 0.14;
+            for (let i = 0; i < 1800; i++) {
+                const x = Math.random() * 1024;
+                const y = Math.random() * 1024;
+                const len = 30 + Math.random() * 120;
+                ctx.fillStyle = i % 2 === 0 ? '#3e2310' : '#cfa074';
+                ctx.fillRect(x, y, len, 1.4);
+            }
+            ctx.globalAlpha = 1;
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(2, 2);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        // Tạo cả texture màu lẫn texture bump gân cánh hoa để cánh hoa chân thực & có chiều sâu hơn
+        function createPetalTextures(species, variant) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            const bumpCanvas = document.createElement('canvas');
+            bumpCanvas.width = 512;
+            bumpCanvas.height = 512;
+            const bCtx = bumpCanvas.getContext('2d');
+            bCtx.fillStyle = '#808080';
+            bCtx.fillRect(0, 0, 512, 512);
+
+            // Gradient chuyển sắc mềm từ họng hoa lên viền cánh
+            const grad = ctx.createLinearGradient(0, 512, 0, 0);
+            grad.addColorStop(0.0, variant.throat);
+            grad.addColorStop(0.20, variant.base);
+            grad.addColorStop(0.65, variant.mid);
+            grad.addColorStop(1.0, variant.edge);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 512, 512);
+
+            // Vẽ hệ thống gân cánh tỏa tự nhiên trên cả màu và bump map
+            ctx.save();
+            bCtx.save();
+            for (let i = -24; i <= 24; i++) {
+                const startX = 256 + i * 4;
+                const endX = 256 + i * 11;
+                const cpX = (startX + endX) * 0.5 + i * 1.4;
+
+                ctx.beginPath();
+                ctx.moveTo(startX, 512);
+                ctx.quadraticCurveTo(cpX, 250, endX, 0);
+                ctx.strokeStyle = i === 0
+                    ? 'rgba(255, 255, 255, 0.36)'
+                    : 'rgba(255, 255, 255, 0.14)';
+                ctx.lineWidth = i === 0 ? 4.0 : 1.6;
+                ctx.stroke();
+
+                bCtx.beginPath();
+                bCtx.moveTo(startX, 512);
+                bCtx.quadraticCurveTo(cpX, 250, endX, 0);
+                bCtx.strokeStyle = i === 0 ? '#d8d8d8' : '#a8a8a8';
+                bCtx.lineWidth = i === 0 ? 5.0 : 2.0;
+                bCtx.stroke();
+            }
+            ctx.restore();
+            bCtx.restore();
+
+            // Chấm tàn nhang nổi đặc trưng cho Hoa Ly
+            if (species === 'lily') {
+                ctx.fillStyle = variant.spots;
+                bCtx.fillStyle = '#ffffff';
+                for (let i = 0; i < 75; i++) {
+                    const t = Math.random();
+                    const y = 215 + t * 235;
+                    const spread = (1 - t * 0.55) * 145;
+                    const x = 256 + (Math.random() - 0.5) * 2 * spread;
+                    const r = 1.6 + Math.random() * 2.8;
+
+                    ctx.beginPath();
+                    ctx.ellipse(x, y, r, r * 1.45, 0, 0, Math.PI * 2);
+                    ctx.globalAlpha = 0.58 + Math.random() * 0.35;
+                    ctx.fill();
+
+                    bCtx.beginPath();
+                    bCtx.ellipse(x, y, r * 1.2, r * 1.6, 0, 0, Math.PI * 2);
+                    bCtx.globalAlpha = 0.7;
+                    bCtx.fill();
+                }
+                ctx.globalAlpha = 1;
+                bCtx.globalAlpha = 1;
+            }
+
+            // Sọc nhẹ ở cánh hướng dương & tulip
+            if (species === 'sunflower' || species === 'tulip') {
+                ctx.fillStyle = variant.spots;
+                ctx.globalAlpha = 0.16;
+                for (let i = 0; i < 26; i++) {
+                    const x = 36 + (i / 26) * 440;
+                    ctx.fillRect(x, 110, 3, 370);
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            const mapTex = new THREE.CanvasTexture(canvas);
+            mapTex.colorSpace = THREE.SRGBColorSpace;
+
+            const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+            return { mapTex, bumpTex };
+        }
+
+        function createLeafTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            const grad = ctx.createLinearGradient(0, 512, 0, 0);
+            grad.addColorStop(0, '#274d1e');
+            grad.addColorStop(0.55, '#3b6e2c');
+            grad.addColorStop(1, '#58943e');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 256, 512);
+
+            ctx.strokeStyle = 'rgba(175, 224, 130, 0.44)';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(128, 512);
+            ctx.lineTo(128, 12);
+            ctx.stroke();
+
+            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = 'rgba(160, 212, 118, 0.24)';
+            for (let y = 460; y > 40; y -= 28) {
+                ctx.beginPath();
+                ctx.moveTo(128, y);
+                ctx.quadraticCurveTo(75, y - 16, 20, y - 42);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(128, y);
+                ctx.quadraticCurveTo(181, y - 16, 236, y - 42);
+                ctx.stroke();
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function createSunflowerDiskTexture(variant) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            const cx = 256, cy = 256;
+            const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 250);
+            grad.addColorStop(0, '#241106');
+            grad.addColorStop(0.58, variant.throat);
+            grad.addColorStop(0.86, '#693409');
+            grad.addColorStop(1, variant.base);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 512, 512);
+
+            const goldenAngle = 2.39996323;
+            const count = 680;
+            for (let i = 0; i < count; i++) {
+                const r = Math.sqrt(i / count) * 238;
+                const theta = i * goldenAngle;
+                const x = cx + Math.cos(theta) * r;
+                const y = cy + Math.sin(theta) * r;
+                const size = 2.4 + (i / count) * 3.2;
+
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fillStyle = i > count * 0.72 ? '#e39619' : (i % 2 === 0 ? '#3b1c08' : '#572a0c');
+                ctx.fill();
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        // Texture hoa văn gốm lam trắng cổ điển (Blue & White Porcelain)
+        function createCobaltPorcelainTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            // Nền men sứ trắng ngà
+            ctx.fillStyle = '#f4f7fb';
+            ctx.fillRect(0, 0, 1024, 512);
+
+            // Đường viền hoa văn hình học trên cổ & đáy bình
+            ctx.fillStyle = '#1e428a';
+            ctx.fillRect(0, 32, 1024, 14);
+            ctx.fillRect(0, 54, 1024, 5);
+            ctx.fillRect(0, 455, 1024, 6);
+            ctx.fillRect(0, 468, 1024, 16);
+
+            // Họa tiết dây leo & hoa sen lam quanh thân bình
+            for (let k = 0; k < 8; k++) {
+                const cx = (k + 0.5) * (1024 / 8);
+                const cy = 260 + Math.sin(k * 1.5) * 18;
+
+                // Cành lá uốn lượn
+                ctx.strokeStyle = '#254fa3';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(cx - 64, cy + 25);
+                ctx.bezierCurveTo(cx - 30, cy - 55, cx + 30, cy + 55, cx + 64, cy - 25);
+                ctx.stroke();
+
+                // Cánh hoa lam cách điệu
+                for (let p = 0; p < 8; p++) {
+                    const a = (p / 8) * Math.PI * 2;
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.rotate(a);
+                    ctx.beginPath();
+                    ctx.ellipse(0, -24, 9, 20, 0, 0, Math.PI * 2);
+                    ctx.fillStyle = p % 2 === 0 ? 'rgba(30, 66, 138, 0.85)' : 'rgba(59, 108, 196, 0.65)';
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Nhụy hoa lam đậm
+                ctx.beginPath();
+                ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+                ctx.fillStyle = '#142f66';
+                ctx.fill();
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        const leafTexture = createLeafTexture();
+        const sharedLeafMaterial = new THREE.MeshStandardMaterial({
+            map: leafTexture,
+            roughness: 0.40,
+            metalness: 0.02,
+            side: THREE.DoubleSide
+        });
+
+        const sharedStemMaterial = new THREE.MeshStandardMaterial({
+            color: '#3f732c',
+            roughness: 0.46,
+            metalness: 0.02
+        });
+
+        /**
+         * ============================================================================
+         * 4. XÂY DỰNG MÔI TRƯỜNG STUDIO & BỘ SƯU TẬP 5 KIỂU BÌNH HOA NGHỆ THUẬT
+         * ============================================================================
+         */
+        function buildStudioEnvironment() {
+            const envGroup = new THREE.Group();
+
+            const woodTex = createWoodTexture();
+            const tableTopGeo = new THREE.CylinderGeometry(4.4, 4.45, 0.22, 64);
+            const tableMat = new THREE.MeshStandardMaterial({
+                map: woodTex,
+                roughness: 0.56,
+                metalness: 0.04
+            });
+            const tableTop = new THREE.Mesh(tableTopGeo, tableMat);
+            tableTop.position.y = -0.11;
+            tableTop.receiveShadow = true;
+            envGroup.add(tableTop);
+
+            const tablePillar = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.65, 1.15, 2.8, 32),
+                new THREE.MeshStandardMaterial({ color: '#4f331e', roughness: 0.7 })
+            );
+            tablePillar.position.y = -1.6;
+            envGroup.add(tablePillar);
+
+            // Đế lót gốm mộc dưới bình hoa
+            const coaster = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.95, 0.98, 0.045, 48),
+                new THREE.MeshStandardMaterial({ color: '#efe7dc', roughness: 0.78 })
+            );
+            coaster.position.y = 0.0225;
+            coaster.receiveShadow = true;
+            coaster.castShadow = true;
+            envGroup.add(coaster);
+
+            // Khung cửa sổ nắng phía sau
+            const windowGroup = new THREE.Group();
+            windowGroup.position.set(-2.6, 3.3, -5.6);
+            windowGroup.rotation.y = 0.28;
+
+            const windowGlowMat = new THREE.MeshBasicMaterial({ color: '#fffcf5' });
+            const windowPane = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 5.2), windowGlowMat);
+            windowGroup.add(windowPane);
+
+            const frameMat = new THREE.MeshStandardMaterial({ color: '#bca893', roughness: 0.75 });
+            const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 5.3, 0.14), frameMat);
+            const hBar1 = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.12, 0.14), frameMat);
+            hBar1.position.y = 0.85;
+            const hBar2 = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.12, 0.14), frameMat);
+            hBar2.position.y = -0.85;
+            windowGroup.add(vBar, hBar1, hBar2);
+
+            envGroup.add(windowGroup);
+            scene.add(envGroup);
+
+            return { windowGlowMat };
+        }
+
+        const vaseRoot = new THREE.Group();
+        vaseRoot.position.y = 0.045;
+        scene.add(vaseRoot);
+
+        let activeMeniscus = null;
+
+        function rebuildVase(styleKey) {
+            while (vaseRoot.children.length > 0) {
+                vaseRoot.remove(vaseRoot.children[0]);
+            }
+            activeMeniscus = null;
+
+            const goldTrimMat = new THREE.MeshStandardMaterial({
+                color: '#e5b94c',
+                metalness: 0.86,
+                roughness: 0.22
+            });
+
+            if (styleKey === 'fluted' || styleKey === 'amber') {
+                // Bình thủy tinh trong suốt (Pha lê khía dọc hoặc Thủy tinh hổ phách)
+                const profile = styleKey === 'fluted'
+                    ? [
+                        new THREE.Vector2(0.00, 0.00),
+                        new THREE.Vector2(0.66, 0.00),
+                        new THREE.Vector2(0.72, 0.08),
+                        new THREE.Vector2(0.84, 0.45),
+                        new THREE.Vector2(0.86, 0.85),
+                        new THREE.Vector2(0.74, 1.28),
+                        new THREE.Vector2(0.56, 1.62),
+                        new THREE.Vector2(0.54, 1.85),
+                        new THREE.Vector2(0.64, 2.06),
+                        new THREE.Vector2(0.61, 2.08),
+                        new THREE.Vector2(0.50, 1.85),
+                        new THREE.Vector2(0.52, 1.60),
+                        new THREE.Vector2(0.70, 1.25),
+                        new THREE.Vector2(0.80, 0.82),
+                        new THREE.Vector2(0.78, 0.45),
+                        new THREE.Vector2(0.64, 0.12),
+                        new THREE.Vector2(0.00, 0.12)
+                    ]
+                    : [
+                        // Dáng bầu tròn eo thon thanh lịch cho thủy tinh hổ phách
+                        new THREE.Vector2(0.00, 0.00),
+                        new THREE.Vector2(0.60, 0.00),
+                        new THREE.Vector2(0.82, 0.35),
+                        new THREE.Vector2(0.92, 0.78),
+                        new THREE.Vector2(0.80, 1.24),
+                        new THREE.Vector2(0.52, 1.65),
+                        new THREE.Vector2(0.52, 1.88),
+                        new THREE.Vector2(0.66, 2.08),
+                        new THREE.Vector2(0.63, 2.10),
+                        new THREE.Vector2(0.49, 1.88),
+                        new THREE.Vector2(0.49, 1.64),
+                        new THREE.Vector2(0.76, 1.22),
+                        new THREE.Vector2(0.86, 0.78),
+                        new THREE.Vector2(0.76, 0.35),
+                        new THREE.Vector2(0.58, 0.12),
+                        new THREE.Vector2(0.00, 0.12)
+                    ];
+
+                const vaseGeo = new THREE.LatheGeometry(profile, 96);
+
+                if (styleKey === 'fluted') {
+                    const pos = vaseGeo.attributes.position;
+                    const v = new THREE.Vector3();
+                    for (let i = 0; i < pos.count; i++) {
+                        v.fromBufferAttribute(pos, i);
+                        const r = Math.hypot(v.x, v.z);
+                        if (r > 0.18 && v.y > 0.06 && v.y < 2.02) {
+                            const angle = Math.atan2(v.z, v.x);
+                            const rib = Math.sin(angle * 28) * 0.015;
+                            const scale = (r + rib) / r;
+                            v.x *= scale;
+                            v.z *= scale;
+                            pos.setXYZ(i, v.x, v.y, v.z);
+                        }
+                    }
+                    vaseGeo.computeVertexNormals();
+                }
+
+                const glassMat = new THREE.MeshPhysicalMaterial({
+                    color: styleKey === 'amber' ? '#f5b042' : '#eef8fa',
+                    metalness: 0.0,
+                    roughness: 0.05,
+                    transmission: 0.92,
+                    thickness: 0.68,
+                    ior: 1.52,
+                    reflectivity: 0.92,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.04,
+                    transparent: true,
+                    opacity: 0.94,
+                    depthWrite: false
+                });
+
+                const vaseMesh = new THREE.Mesh(vaseGeo, glassMat);
+                vaseMesh.renderOrder = 3;
+                vaseRoot.add(vaseMesh);
+
+                // Khối nước bên trong
+                const waterProfile = [
+                    new THREE.Vector2(0.00, 0.13),
+                    new THREE.Vector2(0.60, 0.13),
+                    new THREE.Vector2(0.76, 0.45),
+                    new THREE.Vector2(0.78, 0.82),
+                    new THREE.Vector2(0.69, 1.18),
+                    new THREE.Vector2(0.00, 1.18)
+                ];
+                const waterGeo = new THREE.LatheGeometry(waterProfile, 64);
+                const waterMat = new THREE.MeshPhysicalMaterial({
+                    color: styleKey === 'amber' ? '#fae3b4' : '#cdeef5',
+                    roughness: 0.05,
+                    transmission: 0.88,
+                    ior: 1.333,
+                    thickness: 0.9,
+                    transparent: true,
+                    opacity: 0.65,
+                    depthWrite: false
+                });
+                const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+                waterMesh.renderOrder = 2;
+                vaseRoot.add(waterMesh);
+
+                const meniscusGeo = new THREE.CircleGeometry(0.685, 48);
+                meniscusGeo.rotateX(-Math.PI / 2);
+                const meniscusMat = new THREE.MeshPhysicalMaterial({
+                    color: '#e6f8fc',
+                    roughness: 0.04,
+                    metalness: 0.05,
+                    transparent: true,
+                    opacity: 0.55,
+                    depthWrite: false
+                });
+                const meniscus = new THREE.Mesh(meniscusGeo, meniscusMat);
+                meniscus.position.y = 1.182;
+                meniscus.renderOrder = 2;
+                vaseRoot.add(meniscus);
+                activeMeniscus = meniscus;
+            }
+            else if (styleKey === 'amphora') {
+                // Bình gốm sứ trắng ngà sang trọng có viền vàng kim ở miệng & cổ bình
+                const profile = [
+                    new THREE.Vector2(0.00, 0.00),
+                    new THREE.Vector2(0.56, 0.00),
+                    new THREE.Vector2(0.52, 0.14),
+                    new THREE.Vector2(0.78, 0.52),
+                    new THREE.Vector2(0.88, 0.96),
+                    new THREE.Vector2(0.76, 1.42),
+                    new THREE.Vector2(0.50, 1.78),
+                    new THREE.Vector2(0.64, 2.08),
+                    new THREE.Vector2(0.58, 2.08),
+                    new THREE.Vector2(0.45, 1.76),
+                    new THREE.Vector2(0.00, 1.76)
+                ];
+                const geo = new THREE.LatheGeometry(profile, 80);
+                const porcelainMat = new THREE.MeshPhysicalMaterial({
+                    color: '#fcfaf5',
+                    roughness: 0.14,
+                    metalness: 0.02,
+                    clearcoat: 0.95,
+                    clearcoatRoughness: 0.08
+                });
+                const mesh = new THREE.Mesh(geo, porcelainMat);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                vaseRoot.add(mesh);
+
+                // Viền chỉ vàng kim sang trọng quanh miệng và cổ bình
+                const rimRing = new THREE.Mesh(new THREE.TorusGeometry(0.61, 0.018, 16, 64), goldTrimMat);
+                rimRing.rotation.x = Math.PI / 2;
+                rimRing.position.y = 2.075;
+
+                const neckRing = new THREE.Mesh(new THREE.TorusGeometry(0.505, 0.015, 16, 64), goldTrimMat);
+                neckRing.rotation.x = Math.PI / 2;
+                neckRing.position.y = 1.76;
+
+                const footRing = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.016, 16, 64), goldTrimMat);
+                footRing.rotation.x = Math.PI / 2;
+                footRing.position.y = 0.08;
+
+                vaseRoot.add(rimRing, neckRing, footRing);
+            }
+            else if (styleKey === 'celadon') {
+                // Bình gốm men ngọc bích (Celadon) vân sóng nổi nghệ thuật
+                const profile = [
+                    new THREE.Vector2(0.00, 0.00),
+                    new THREE.Vector2(0.62, 0.00),
+                    new THREE.Vector2(0.84, 0.42),
+                    new THREE.Vector2(0.90, 0.92),
+                    new THREE.Vector2(0.75, 1.40),
+                    new THREE.Vector2(0.52, 1.76),
+                    new THREE.Vector2(0.58, 2.06),
+                    new THREE.Vector2(0.52, 2.06),
+                    new THREE.Vector2(0.46, 1.74),
+                    new THREE.Vector2(0.00, 1.74)
+                ];
+                const geo = new THREE.LatheGeometry(profile, 96);
+                const pos = geo.attributes.position;
+                const v = new THREE.Vector3();
+                for (let i = 0; i < pos.count; i++) {
+                    v.fromBufferAttribute(pos, i);
+                    const r = Math.hypot(v.x, v.z);
+                    if (r > 0.2 && v.y > 0.12 && v.y < 1.98) {
+                        const angle = Math.atan2(v.z, v.x);
+                        const swirl = Math.sin(angle * 16 + v.y * 5.0) * 0.014;
+                        const s = (r + swirl) / r;
+                        v.x *= s;
+                        v.z *= s;
+                        pos.setXYZ(i, v.x, v.y, v.z);
+                    }
+                }
+                geo.computeVertexNormals();
+
+                const celadonMat = new THREE.MeshPhysicalMaterial({
+                    color: '#7db8a1',
+                    roughness: 0.12,
+                    metalness: 0.04,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.06
+                });
+                const mesh = new THREE.Mesh(geo, celadonMat);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                vaseRoot.add(mesh);
+            }
+            else if (styleKey === 'cobalt') {
+                // Bình gốm hoa lam trắng cổ điển vẽ hoa sen xanh cobalt
+                const profile = [
+                    new THREE.Vector2(0.00, 0.00),
+                    new THREE.Vector2(0.58, 0.00),
+                    new THREE.Vector2(0.76, 0.44),
+                    new THREE.Vector2(0.86, 0.94),
+                    new THREE.Vector2(0.72, 1.44),
+                    new THREE.Vector2(0.48, 1.76),
+                    new THREE.Vector2(0.62, 2.08),
+                    new THREE.Vector2(0.56, 2.08),
+                    new THREE.Vector2(0.43, 1.74),
+                    new THREE.Vector2(0.00, 1.74)
+                ];
+                const geo = new THREE.LatheGeometry(profile, 80);
+                const cobaltTex = createCobaltPorcelainTexture();
+                const cobaltMat = new THREE.MeshPhysicalMaterial({
+                    map: cobaltTex,
+                    roughness: 0.14,
+                    metalness: 0.02,
+                    clearcoat: 0.95,
+                    clearcoatRoughness: 0.07
+                });
+                const mesh = new THREE.Mesh(geo, cobaltMat);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                vaseRoot.add(mesh);
+            }
+        }
+
+        const studioEnv = buildStudioEnvironment();
+        rebuildVase(state.vaseStyle);
+
+        /**
+         * ============================================================================
+         * 5. HỆ THỐNG TẠO HÌNH CÁNH HOA NỞ RỘ, LÁ, BÚP HOA & 5 LOÀI HOA 3D TINH XẢO
+         * ============================================================================
+         */
+        function createSculptedPetalGeometry({
+            length = 1.0,
+            width = 0.42,
+            cupDepth = 0.12,
+            curlBack = 0.35,
+            tipPoint = 0.65,
+            ruffle = 0.0
+        }) {
+            const segU = 18;
+            const segV = 26;
+            const geo = new THREE.PlaneGeometry(width, length, segU, segV);
+            geo.translate(0, length * 0.5, 0);
+
+            const pos = geo.attributes.position;
+            const v = new THREE.Vector3();
+
+            for (let i = 0; i < pos.count; i++) {
+                v.fromBufferAttribute(pos, i);
+                const t = THREE.MathUtils.clamp(v.y / length, 0, 1);
+                const u = v.x / (width * 0.5);
+
+                const envelope = Math.sin(Math.pow(t, tipPoint) * Math.PI);
+                const baseNarrow = 0.16 + 0.84 * envelope;
+                v.x *= baseNarrow;
+
+                const cup = (1 - u * u) * Math.sin(t * Math.PI) * cupDepth;
+                const curl = -Math.pow(t, 2.05) * curlBack;
+                const edgeWave = ruffle > 0
+                    ? Math.sin(t * 14 + u * 3) * ruffle * Math.abs(u) * Math.sin(t * Math.PI)
+                    : 0;
+
+                v.z = cup + curl + edgeWave;
+                pos.setXYZ(i, v.x, v.y, v.z);
+            }
+
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        function createLeafGeometry(length = 0.85, width = 0.24, arch = 0.22) {
+            const geo = new THREE.PlaneGeometry(width, length, 10, 18);
+            geo.translate(0, length * 0.5, 0);
+            const pos = geo.attributes.position;
+            const v = new THREE.Vector3();
+
+            for (let i = 0; i < pos.count; i++) {
+                v.fromBufferAttribute(pos, i);
+                const t = THREE.MathUtils.clamp(v.y / length, 0, 1);
+                const u = v.x / (width * 0.5);
+
+                const profile = Math.sin(Math.pow(t, 0.72) * Math.PI);
+                v.x *= (0.12 + 0.88 * profile);
+
+                const vFold = Math.abs(u) * 0.03 * profile;
+                const droop = -Math.pow(t, 1.8) * arch;
+                v.z = vFold + droop;
+
+                pos.setXYZ(i, v.x, v.y, v.z);
+            }
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        const sharedLeafGeo = createLeafGeometry(0.86, 0.23, 0.24);
+        const tulipLeafGeo = createLeafGeometry(1.35, 0.32, 0.18);
+
+        // Búp hoa chưa nở
+        function createFlowerBud(species, variant, scale = 1.0) {
+            const budGroup = new THREE.Group();
+            const budLength = species === 'lily' ? 0.56 : (species === 'tulip' ? 0.44 : 0.36);
+            const budRadius = species === 'peony' ? 0.16 : 0.11;
+
+            const geo = new THREE.LatheGeometry([
+                new THREE.Vector2(0.00, 0.00),
+                new THREE.Vector2(budRadius * 0.45, budLength * 0.08),
+                new THREE.Vector2(budRadius, budLength * 0.36),
+                new THREE.Vector2(budRadius * 0.85, budLength * 0.68),
+                new THREE.Vector2(budRadius * 0.32, budLength * 0.92),
+                new THREE.Vector2(0.00, budLength)
+            ], 24);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 256, 0, 0);
+            grad.addColorStop(0.0, '#44782e');
+            grad.addColorStop(0.42, '#7cb048');
+            grad.addColorStop(0.72, variant.budTip);
+            grad.addColorStop(1.0, variant.edge);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 128, 256);
+
+            ctx.strokeStyle = 'rgba(42, 74, 24, 0.32)';
+            ctx.lineWidth = 2;
+            for (let x = 16; x < 128; x += 21) {
+                ctx.beginPath();
+                ctx.moveTo(x, 256);
+                ctx.lineTo(x, 0);
+                ctx.stroke();
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+
+            const mat = new THREE.MeshStandardMaterial({
+                map: tex,
+                roughness: 0.42,
+                metalness: 0.02
+            });
+
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.castShadow = true;
+            budGroup.add(mesh);
+
+            const sepalGeo = createLeafGeometry(0.18, 0.06, 0.03);
+            for (let i = 0; i < 4; i++) {
+                const sepal = new THREE.Mesh(sepalGeo, sharedLeafMaterial);
+                sepal.rotation.y = (i / 4) * Math.PI * 2;
+                sepal.rotation.x = 0.25;
+                budGroup.add(sepal);
+            }
+
+            budGroup.scale.setScalar(scale);
+            return budGroup;
+        }
+
+        // Tạo đầu bông hoa nở rộ, đầy đặn & mềm mại hơn cho từng loài
+        function createBloomHead(species, variant, petalMat, rng) {
+            const head = new THREE.Group();
+
+            if (species === 'lily') {
+                // 6 cánh hoa ly nở bung rộng hơn, bản cánh đầy đặn và uốn cong mềm mại
+                const outerGeo = createSculptedPetalGeometry({
+                    length: 1.12, width: 0.48, cupDepth: 0.12, curlBack: 0.52, tipPoint: 0.62, ruffle: 0.018
+                });
+                const innerGeo = createSculptedPetalGeometry({
+                    length: 1.08, width: 0.54, cupDepth: 0.14, curlBack: 0.45, tipPoint: 0.66, ruffle: 0.026
+                });
+
+                for (let i = 0; i < 6; i++) {
+                    const isOuter = i % 2 === 0;
+                    const petal = new THREE.Mesh(isOuter ? outerGeo : innerGeo, petalMat);
+                    petal.castShadow = true;
+                    const holder = new THREE.Group();
+                    holder.rotation.y = (i / 6) * Math.PI * 2;
+                    // Tăng góc mở cánh để bông ly nở xòe rạng rỡ hơn
+                    petal.rotation.x = isOuter ? 1.02 : 0.88;
+                    holder.add(petal);
+                    head.add(holder);
+                }
+
+                // 6 nhị đực + 1 nhụy cái vươn dài từ tâm hoa ly
+                const filamentMat = new THREE.MeshStandardMaterial({ color: '#b7db79', roughness: 0.45 });
+                const antherMat = new THREE.MeshStandardMaterial({ color: variant.anther, roughness: 0.72 });
+                const antherGeo = new THREE.CapsuleGeometry(0.026, 0.09, 6, 10);
+
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i / 6) * Math.PI * 2 + 0.25;
+                    const curve = new THREE.CatmullRomCurve3([
+                        new THREE.Vector3(0, 0.02, 0),
+                        new THREE.Vector3(Math.cos(angle) * 0.10, 0.28, Math.sin(angle) * 0.10),
+                        new THREE.Vector3(Math.cos(angle) * 0.22, 0.52, Math.sin(angle) * 0.22)
+                    ]);
+                    const fil = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.008, 6, false), filamentMat);
+                    const tip = curve.getPoint(1);
+                    const anther = new THREE.Mesh(antherGeo, antherMat);
+                    anther.position.copy(tip);
+                    anther.rotation.set(0.6, angle, 0.9);
+                    head.add(fil, anther);
+                }
+
+                const pistilCurve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, 0.02, 0),
+                    new THREE.Vector3(0.02, 0.32, 0.02),
+                    new THREE.Vector3(0.04, 0.60, 0.03)
+                ]);
+                const pistil = new THREE.Mesh(new THREE.TubeGeometry(pistilCurve, 10, 0.011, 6, false), filamentMat);
+                const stigma = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.034, 10, 10),
+                    new THREE.MeshStandardMaterial({ color: '#6b942b', roughness: 0.5 })
+                );
+                stigma.position.copy(pistilCurve.getPoint(1));
+                head.add(pistil, stigma);
+            }
+            else if (species === 'rose') {
+                // Tăng lên 34 lớp cánh nở bung xòe rộng ở vòng ngoài, uốn lượn tự nhiên
+                const petalGeo = createSculptedPetalGeometry({
+                    length: 0.72, width: 0.64, cupDepth: 0.19, curlBack: 0.30, tipPoint: 0.50, ruffle: 0.016
+                });
+                const totalPetals = 34;
+                const goldenAngle = 2.39996323;
+
+                for (let i = 0; i < totalPetals; i++) {
+                    const frac = i / totalPetals;
+                    const petal = new THREE.Mesh(petalGeo, petalMat);
+                    petal.castShadow = true;
+
+                    const s = 0.40 + frac * 0.78;
+                    petal.scale.set(s, s * (0.85 + frac * 0.22), s);
+                    // Mở rộng góc cánh vòng ngoài (tới ~1.18 rad) để bông hồng nở bung viên mãn
+                    petal.rotation.x = 0.16 + Math.pow(frac, 0.80) * 1.04;
+
+                    const holder = new THREE.Group();
+                    holder.rotation.y = i * goldenAngle;
+                    holder.position.y = (1 - frac) * 0.065;
+                    holder.add(petal);
+                    head.add(holder);
+                }
+            }
+            else if (species === 'tulip') {
+                // Tulip nở hé đón nắng: 6 cánh mở rộng duyên dáng, để lộ nhụy đen nhánh bên trong
+                const outerGeo = createSculptedPetalGeometry({
+                    length: 0.86, width: 0.52, cupDepth: 0.18, curlBack: 0.06, tipPoint: 0.54, ruffle: 0.008
+                });
+                const innerGeo = createSculptedPetalGeometry({
+                    length: 0.83, width: 0.48, cupDepth: 0.17, curlBack: 0.02, tipPoint: 0.54, ruffle: 0.008
+                });
+
+                for (let i = 0; i < 6; i++) {
+                    const isOuter = i < 3;
+                    const petal = new THREE.Mesh(isOuter ? outerGeo : innerGeo, petalMat);
+                    petal.castShadow = true;
+                    const holder = new THREE.Group();
+                    holder.rotation.y = (i / 3) * Math.PI * 2 + (isOuter ? 0 : Math.PI / 3);
+                    // Góc mở rộng hơn để đóa tulip nở căng tràn sức sống
+                    petal.rotation.x = isOuter ? 0.56 : 0.42;
+                    petal.position.z = isOuter ? 0.035 : 0.015;
+                    holder.add(petal);
+                    head.add(holder);
+                }
+
+                // Cụm nhụy hoa tulip tinh tế ở tâm
+                const core = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.038, 0.026, 0.30, 10),
+                    new THREE.MeshStandardMaterial({ color: '#7ea836', roughness: 0.5 })
+                );
+                core.position.y = 0.16;
+                head.add(core);
+
+                const stamenMat = new THREE.MeshStandardMaterial({ color: variant.anther, roughness: 0.7 });
+                for (let s = 0; s < 6; s++) {
+                    const a = (s / 6) * Math.PI * 2;
+                    const st = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.09, 4, 8), stamenMat);
+                    st.position.set(Math.cos(a) * 0.065, 0.22, Math.sin(a) * 0.065);
+                    st.rotation.z = -Math.cos(a) * 0.22;
+                    st.rotation.x = Math.sin(a) * 0.22;
+                    head.add(st);
+                }
+            }
+            else if (species === 'peony') {
+                // Mẫu đơn đại đóa 42 lớp cánh lụa xòe rộng bồng bềnh khoe nhụy vàng rực
+                const petalGeo = createSculptedPetalGeometry({
+                    length: 0.78, width: 0.62, cupDepth: 0.18, curlBack: 0.22, tipPoint: 0.5, ruffle: 0.042
+                });
+                const totalPetals = 42;
+                const goldenAngle = 2.39996323;
+
+                for (let i = 0; i < totalPetals; i++) {
+                    const frac = i / totalPetals;
+                    const petal = new THREE.Mesh(petalGeo, petalMat);
+                    petal.castShadow = true;
+                    const s = 0.50 + frac * 0.70;
+                    petal.scale.set(s, s, s);
+                    // Cánh mẫu đơn mở xòe rộng hơn (tới 1.24 rad)
+                    petal.rotation.x = 0.36 + frac * 0.90;
+
+                    const holder = new THREE.Group();
+                    holder.rotation.y = i * goldenAngle + rng() * 0.15;
+                    holder.add(petal);
+                    head.add(holder);
+                }
+
+                // Chùm nhụy vàng óng ở tâm mẫu đơn
+                const stamenMat = new THREE.MeshStandardMaterial({ color: variant.anther, roughness: 0.45 });
+                for (let i = 0; i < 30; i++) {
+                    const a = (i / 30) * Math.PI * 2;
+                    const r = 0.045 + (i % 3) * 0.032;
+                    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), stamenMat);
+                    dot.position.set(Math.cos(a) * r, 0.14 + (i % 2) * 0.03, Math.sin(a) * r);
+                    head.add(dot);
+                }
+            }
+            else if (species === 'sunflower') {
+                // Đĩa nhụy nâu sần hạt nổi 3D + 38 cánh vàng xòe rộng
+                const diskTex = createSunflowerDiskTexture(variant);
+                const diskGeo = new THREE.CylinderGeometry(0.34, 0.25, 0.095, 36);
+                const diskMat = new THREE.MeshStandardMaterial({
+                    map: diskTex,
+                    bumpMap: diskTex,
+                    bumpScale: 0.028,
+                    roughness: 0.80
+                });
+                const disk = new THREE.Mesh(diskGeo, diskMat);
+                disk.castShadow = true;
+                disk.position.y = 0.04;
+                head.add(disk);
+
+                const rayGeo = createSculptedPetalGeometry({
+                    length: 0.64, width: 0.20, cupDepth: 0.03, curlBack: 0.14, tipPoint: 0.72, ruffle: 0.010
+                });
+                const rays = 38;
+                for (let i = 0; i < rays; i++) {
+                    const isBack = i % 2 === 1;
+                    const ray = new THREE.Mesh(rayGeo, petalMat);
+                    ray.castShadow = true;
+                    const holder = new THREE.Group();
+                    holder.rotation.y = (i / rays) * Math.PI * 2;
+                    ray.position.z = 0.28;
+                    ray.position.y = isBack ? 0.03 : 0.05;
+                    ray.rotation.x = isBack ? 1.54 : 1.40;
+                    holder.add(ray);
+                    head.add(holder);
+                }
+            }
+
+            return head;
+        }
+
+        /**
+         * ============================================================================
+         * 6. DỰNG CẢ BÓ HOA NGHỆ THUẬT TRONG BÌNH (CÀNH, LÁ, BÔNG NỞ & BÚP HOA)
+         * ============================================================================
+         */
+        const bouquetRoot = new THREE.Group();
+        scene.add(bouquetRoot);
+
+        let animatedStems = [];
+
+        function rebuildBouquet() {
+            while (bouquetRoot.children.length > 0) {
+                bouquetRoot.remove(bouquetRoot.children[0]);
+            }
+            animatedStems = [];
+
+            const rng = createRng(state.seed);
+            const speciesObj = SPECIES_CATALOG[state.species];
+            const variant = speciesObj.variants[state.variantIdx] || speciesObj.variants[0];
+
+            const { mapTex, bumpTex } = createPetalTextures(state.species, variant);
+            const petalMat = new THREE.MeshPhysicalMaterial({
+                map: mapTex,
+                bumpMap: bumpTex,
+                bumpScale: 0.012,
+                roughness: state.species === 'rose' ? 0.52 : 0.34,
+                metalness: 0.01,
+                sheen: 0.65,
+                sheenRoughness: 0.45,
+                sheenColor: new THREE.Color(variant.edge),
+                side: THREE.DoubleSide
+            });
+
+            // 7 cành chính cắm tỏa tròn duyên dáng, kích thước bông to hơn và nở rộ hơn
+            const stemConfigs = [
+                { angle: 0.15,  spread: 0.28, height: 3.40, scale: 1.12, hasBud: true },
+                { angle: 1.15,  spread: 0.64, height: 3.06, scale: 1.04, hasBud: true },
+                { angle: 2.08,  spread: 0.70, height: 2.94, scale: 1.00, hasBud: false },
+                { angle: 3.05,  spread: 0.55, height: 3.24, scale: 1.08, hasBud: true },
+                { angle: 4.02,  spread: 0.68, height: 2.90, scale: 0.98, hasBud: false },
+                { angle: 4.95,  spread: 0.60, height: 3.14, scale: 1.03, hasBud: true },
+                { angle: 5.75,  spread: 0.44, height: 3.30, scale: 1.06, hasBud: false }
+            ];
+
+            stemConfigs.forEach((cfg, idx) => {
+                const stemPivot = new THREE.Group();
+                const jitterAngle = cfg.angle + (rng() - 0.5) * 0.24;
+                const jitterSpread = cfg.spread + (rng() - 0.5) * 0.08;
+                const topH = cfg.height + (rng() - 0.5) * 0.16;
+
+                const dirX = Math.cos(jitterAngle);
+                const dirZ = Math.sin(jitterAngle);
+
+                const p0 = new THREE.Vector3(-dirX * 0.22, 0.22, -dirZ * 0.22);
+                const p1 = new THREE.Vector3(dirX * 0.06, 1.35, dirZ * 0.06);
+                const p2 = new THREE.Vector3(dirX * jitterSpread * 0.65, 2.25, dirZ * jitterSpread * 0.65);
+                const p3 = new THREE.Vector3(dirX * jitterSpread, topH, dirZ * jitterSpread);
+
+                const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+                const stemRadius = state.species === 'sunflower' ? 0.032 : 0.024;
+                const stemGeo = new THREE.TubeGeometry(curve, 24, stemRadius, 10, false);
+                const stemMesh = new THREE.Mesh(stemGeo, sharedStemMaterial);
+                stemMesh.castShadow = true;
+                stemPivot.add(stemMesh);
+
+                const leafCount = state.species === 'tulip' ? 2 : 3;
+                for (let l = 0; l < leafCount; l++) {
+                    const tLeaf = 0.56 + l * 0.13;
+                    const pt = curve.getPoint(tLeaf);
+                    const leaf = new THREE.Mesh(
+                        state.species === 'tulip' ? tulipLeafGeo : sharedLeafGeo,
+                        sharedLeafMaterial
+                    );
+                    leaf.castShadow = true;
+                    leaf.position.copy(pt);
+                    leaf.rotation.y = jitterAngle + (l % 2 === 0 ? 1.15 : -1.15) + (rng() - 0.5) * 0.3;
+                    leaf.rotation.x = state.species === 'tulip' ? 0.35 : 0.72;
+                    leaf.scale.setScalar(0.85 + rng() * 0.25);
+                    stemPivot.add(leaf);
+                }
+
+                const bloom = createBloomHead(state.species, variant, petalMat, rng);
+                bloom.position.copy(p3);
+                bloom.scale.setScalar(cfg.scale);
+
+                const outward = new THREE.Vector3(dirX, 0.82, dirZ + 0.38).normalize();
+                const up = new THREE.Vector3(0, 1, 0);
+                const quat = new THREE.Quaternion().setFromUnitVectors(up, outward);
+                bloom.quaternion.copy(quat);
+                bloom.rotateY(rng() * Math.PI * 2);
+                stemPivot.add(bloom);
+
+                if (cfg.hasBud && state.species !== 'sunflower') {
+                    const branchStart = curve.getPoint(0.74);
+                    const budAngle = jitterAngle + 0.55;
+                    const branchEnd = new THREE.Vector3(
+                        branchStart.x + Math.cos(budAngle) * 0.28,
+                        branchStart.y + 0.46,
+                        branchStart.z + Math.sin(budAngle) * 0.28
+                    );
+                    const budCurve = new THREE.CatmullRomCurve3([
+                        branchStart,
+                        branchStart.clone().lerp(branchEnd, 0.5).add(new THREE.Vector3(0, 0.08, 0)),
+                        branchEnd
+                    ]);
+                    const budStem = new THREE.Mesh(
+                        new THREE.TubeGeometry(budCurve, 12, 0.015, 8, false),
+                        sharedStemMaterial
+                    );
+                    stemPivot.add(budStem);
+
+                    const bud = createFlowerBud(state.species, variant, 0.92 + rng() * 0.18);
+                    bud.position.copy(branchEnd);
+                    const budDir = branchEnd.clone().sub(branchStart).normalize();
+                    bud.quaternion.setFromUnitVectors(up, budDir);
+                    stemPivot.add(bud);
+                }
+
+                bouquetRoot.add(stemPivot);
+                animatedStems.push({
+                    pivot: stemPivot,
+                    phase: idx * 0.95 + rng() * 1.5,
+                    speed: 0.9 + rng() * 0.35
+                });
+            });
+
+            // 4 cành lá điểm xuyết quanh miệng bình
+            for (let i = 0; i < 4; i++) {
+                const a = (i / 4) * Math.PI * 2 + 0.4;
+                const fillerLeaf = new THREE.Mesh(sharedLeafGeo, sharedLeafMaterial);
+                fillerLeaf.position.set(Math.cos(a) * 0.34, 2.08, Math.sin(a) * 0.34);
+                fillerLeaf.rotation.y = -a + Math.PI * 0.5;
+                fillerLeaf.rotation.x = 1.05;
+                fillerLeaf.scale.setScalar(1.05);
+                fillerLeaf.castShadow = true;
+                bouquetRoot.add(fillerLeaf);
+            }
+
+            state.transitionScale = 0.88;
+        }
+
+        /**
+         * ============================================================================
+         * 7. HẠT BỤI ÁNH SÁNG LƠ LỬNG TRONG NẮNG
+         * ============================================================================
+         */
+        const dustCount = 90;
+        const dustGeo = new THREE.BufferGeometry();
+        const dustPos = new Float32Array(dustCount * 3);
+        const dustPhases = new Float32Array(dustCount);
+
+        for (let i = 0; i < dustCount; i++) {
+            dustPos[i * 3] = (Math.random() - 0.5) * 6.5;
+            dustPos[i * 3 + 1] = 0.4 + Math.random() * 4.5;
+            dustPos[i * 3 + 2] = (Math.random() - 0.5) * 6.5;
+            dustPhases[i] = Math.random() * Math.PI * 2;
+        }
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+        const dustMat = new THREE.PointsMaterial({
+            color: '#fff6d6',
+            size: 0.032,
+            transparent: true,
+            opacity: 0.55,
+            depthWrite: false
+        });
+        const dustPoints = new THREE.Points(dustGeo, dustMat);
+        scene.add(dustPoints);
+
+        /**
+         * ============================================================================
+         * 8. QUẢN LÝ GIAO DIỆN HUD, ĐỔI HOA, ĐỔI BÌNH, ÁNH SÁNG & CHỤP ẢNH
+         * ============================================================================
+         */
+        const flowerTitleEl = document.getElementById('flowerTitle');
+        const flowerSubEl = document.getElementById('flowerSub');
+        const swatchesEl = document.getElementById('variantSwatches');
+        const toastBox = document.getElementById('toastBox');
+        const toastText = document.getElementById('toastText');
+        let toastTimer = null;
+
+        function showToast(msg) {
+            toastText.textContent = msg;
+            toastBox.classList.remove('opacity-0', '-translate-y-2');
+            toastBox.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastBox.classList.remove('opacity-100', 'translate-y-0');
+                toastBox.classList.add('opacity-0', '-translate-y-2');
+            }, 2200);
+        }
+
+        function renderVariantSwatches() {
+            const spec = SPECIES_CATALOG[state.species];
+            flowerTitleEl.textContent = spec.title;
+            flowerSubEl.textContent = spec.sub;
+
+            swatchesEl.innerHTML = '';
+            spec.variants.forEach((v, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const active = idx === state.variantIdx;
+                btn.className = `pill-btn px-2.5 py-1 rounded-full text-[11px] flex items-center gap-1.5 cursor-pointer border ${
+                    active
+                        ? 'bg-white/25 border-amber-200 text-white font-semibold shadow-sm'
+                        : 'bg-white/10 border-white/15 text-amber-50/85 hover:bg-white/20'
+                }`;
+                btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full border border-white/60 inline-block" style="background:${v.swatch}"></span><span>${v.label}</span>`;
+                btn.addEventListener('click', () => {
+                    state.variantIdx = idx;
+                    renderVariantSwatches();
+                    rebuildBouquet();
+                    showToast(`Sắc hoa: ${v.label}`);
+                });
+                swatchesEl.appendChild(btn);
+            });
+        }
+
+        // Sự kiện chọn 5 loài hoa
+        document.querySelectorAll('.species-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const sp = btn.dataset.species;
+                if (!SPECIES_CATALOG[sp]) return;
+                state.species = sp;
+                state.variantIdx = 0;
+
+                document.querySelectorAll('.species-btn').forEach(b => {
+                    const isActive = b.dataset.species === sp;
+                    b.className = isActive
+                        ? 'species-btn pill-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-rose-500/45 border border-rose-300/80 text-white shadow-sm cursor-pointer'
+                        : 'species-btn pill-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 bg-white/10 border border-white/15 text-amber-50/90 hover:bg-white/20 cursor-pointer';
+                });
+
+                renderVariantSwatches();
+                rebuildBouquet();
+                showToast(`Đã cắm ${SPECIES_CATALOG[sp].title}`);
+            });
+        });
+
+        // Sự kiện chọn 5 kiểu bình nghệ thuật
+        document.querySelectorAll('.vase-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const vKey = btn.dataset.vase;
+                if (!VASE_CATALOG[vKey]) return;
+                state.vaseStyle = vKey;
+
+                document.querySelectorAll('.vase-btn').forEach(b => {
+                    const isActive = b.dataset.vase === vKey;
+                    b.className = isActive
+                        ? 'vase-btn pill-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-400/35 border border-teal-200/80 text-white cursor-pointer'
+                        : 'vase-btn pill-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 border border-white/15 text-amber-50/85 hover:bg-white/20 cursor-pointer';
+                });
+
+                rebuildVase(vKey);
+                showToast(`🏺 Đã đổi sang ${VASE_CATALOG[vKey].name}`);
+            });
+        });
+
+        // Sự kiện đổi ánh sáng không gian
+        function applyLightMood(moodKey) {
+            const mood = LIGHT_MOODS[moodKey];
+            if (!mood) return;
+            state.light = moodKey;
+
+            scene.background.set(mood.bg);
+            scene.fog.color.set(mood.fog);
+            sunLight.color.set(mood.sunColor);
+            sunLight.intensity = mood.sunIntensity;
+            sunLight.position.set(...mood.sunPos);
+            hemiLight.color.set(mood.hemiSky);
+            hemiLight.groundColor.set(mood.hemiGround);
+            hemiLight.intensity = mood.hemiIntensity;
+            studioEnv.windowGlowMat.color.set(mood.windowColor);
+
+            document.querySelectorAll('.light-btn').forEach(b => {
+                const active = b.dataset.light === moodKey;
+                b.className = active
+                    ? 'light-btn pill-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-400/35 border border-amber-200/80 text-white cursor-pointer'
+                    : 'light-btn pill-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 border border-white/15 text-amber-50/85 hover:bg-white/20 cursor-pointer';
+            });
+        }
+
+        document.querySelectorAll('.light-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const key = btn.dataset.light;
+                applyLightMood(key);
+                showToast(`Ánh sáng: ${LIGHT_MOODS[key].name}`);
+            });
+        });
+
+        // Sự kiện chuyển góc nhìn Camera mượt mà
+        document.querySelectorAll('.cam-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const key = btn.dataset.cam;
+                const preset = CAMERA_PRESETS[key];
+                if (!preset) return;
+
+                state.camGoalPos = preset.pos.clone();
+                state.camGoalTarget = preset.target.clone();
+
+                document.querySelectorAll('.cam-btn').forEach(b => {
+                    const active = b.dataset.cam === key;
+                    b.className = active
+                        ? 'cam-btn pill-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-400/30 border border-sky-200/70 text-white cursor-pointer'
+                        : 'cam-btn pill-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 border border-white/15 text-amber-50/85 hover:bg-white/20 cursor-pointer';
+                });
+
+                showToast(`Góc nhìn: ${preset.label}`);
+            });
+        });
+
+        // Thanh trượt cường độ gió
+        const breezeSlider = document.getElementById('breezeSlider');
+        breezeSlider.addEventListener('input', (e) => {
+            state.breeze = parseFloat(e.target.value);
+        });
+
+        // Nút cắm bình mới
+        document.getElementById('rearrangeBtn').addEventListener('click', () => {
+            state.seed = (state.seed + 7919) % 9999999;
+            rebuildBouquet();
+            showToast('✨ Đã tạo dáng cắm bình mới');
+        });
+
+        // Nút bật/tắt tự xoay
+        const toggleSpinBtn = document.getElementById('toggleSpinBtn');
+        toggleSpinBtn.addEventListener('click', () => {
+            state.autoRotate = !state.autoRotate;
+            controls.autoRotate = state.autoRotate;
+            controls.autoRotateSpeed = 1.35;
+            toggleSpinBtn.className = state.autoRotate
+                ? 'pill-btn px-2.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1 bg-emerald-400/35 border border-emerald-200/80 text-white cursor-pointer'
+                : 'pill-btn px-2.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-1 bg-white/10 border border-white/15 text-amber-50/90 hover:bg-white/20 cursor-pointer';
+            showToast(state.autoRotate ? 'Đã bật tự động xoay 360°' : 'Đã tắt tự động xoay');
+        });
+
+        // Nút ẩn/hiện UI
+        const controlDock = document.getElementById('controlDock');
+        const toggleHudText = document.getElementById('toggleHudText');
+        document.getElementById('toggleHudBtn').addEventListener('click', () => {
+            state.hudVisible = !state.hudVisible;
+            if (state.hudVisible) {
+                controlDock.classList.remove('hud-hidden');
+                controlDock.classList.add('hud-visible');
+                toggleHudText.textContent = 'Ẩn UI';
+            } else {
+                controlDock.classList.remove('hud-visible');
+                controlDock.classList.add('hud-hidden');
+                toggleHudText.textContent = 'Hiện UI';
+            }
+        });
+
+        // Nút chụp ảnh PNG chất lượng cao
+        document.getElementById('captureBtn').addEventListener('click', () => {
+            renderer.render(scene, camera);
+            const dataUrl = renderer.domElement.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = `binh-hoa-3d-${state.species}-${state.vaseStyle}-${Date.now()}.png`;
+            link.href = dataUrl;
+            link.click();
+            showToast('📸 Đã lưu ảnh PNG bình hoa 3D!');
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        /**
+         * ============================================================================
+         * 9. KHỞI CHẠY LẦN ĐẦU & VÒNG LẶP ANIMATION 60FPS
+         * ============================================================================
+         */
+        renderVariantSwatches();
+        rebuildBouquet();
+
+        requestAnimationFrame(() => {
+            const loader = document.getElementById('loaderOverlay');
+            loader.style.opacity = '0';
+            setTimeout(() => loader.remove(), 520);
+        });
+
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const elapsed = clock.getElapsedTime();
+
+            if (state.transitionScale < 0.999) {
+                state.transitionScale = THREE.MathUtils.lerp(state.transitionScale, 1, 0.12);
+                bouquetRoot.scale.setScalar(state.transitionScale);
+            }
+
+            const breezeAmp = 0.018 * state.breeze;
+            for (let i = 0; i < animatedStems.length; i++) {
+                const item = animatedStems[i];
+                const t = elapsed * item.speed + item.phase;
+                item.pivot.rotation.z = Math.sin(t) * breezeAmp;
+                item.pivot.rotation.x = Math.cos(t * 0.82) * breezeAmp * 0.85;
+            }
+
+            if (activeMeniscus) {
+                activeMeniscus.position.y = 1.182 + Math.sin(elapsed * 2.2) * 0.002;
+            }
+
+            const posAttr = dustGeo.attributes.position;
+            for (let i = 0; i < dustCount; i++) {
+                const ph = dustPhases[i];
+                let y = posAttr.getY(i) + 0.0018;
+                if (y > 4.8) y = 0.4;
+                posAttr.setY(i, y);
+                posAttr.setX(i, posAttr.getX(i) + Math.sin(elapsed * 0.6 + ph) * 0.0012);
+            }
+            posAttr.needsUpdate = true;
+
+            if (state.camGoalPos && state.camGoalTarget) {
+                camera.position.lerp(state.camGoalPos, 0.08);
+                controls.target.lerp(state.camGoalTarget, 0.08);
+                if (
+                    camera.position.distanceTo(state.camGoalPos) < 0.015 &&
+                    controls.target.distanceTo(state.camGoalTarget) < 0.015
+                ) {
+                    state.camGoalPos = null;
+                    state.camGoalTarget = null;
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
